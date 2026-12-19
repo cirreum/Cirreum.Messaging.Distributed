@@ -4,17 +4,19 @@ using Cirreum.Conductor;
 using Microsoft.Extensions.Logging;
 
 /// <summary>
-/// Optional abstract base for handlers of a specific <typeparamref name="TMessage"/>.
-/// Implements <see cref="IDomainEventHandler{TDomainEvent}"/> (from Cirreum.Kernel)
-/// so the handler plugs directly into Conductor's publisher pipeline.
+/// Optional base class for a handler that runs in the process that publishes a
+/// <typeparamref name="TMessage"/>, when it is published.
 /// </summary>
 /// <typeparam name="TMessage">The distributed message type being handled. Must inherit
 /// <see cref="DistributedMessage"/>.</typeparam>
 /// <remarks>
 /// <para>
-/// Apps can implement <see cref="IDomainEventHandler{TDomainEvent}"/> directly if they
-/// don't need a base class. This abstract is offered as a convenience for handlers that
-/// want structured logging and a hook-shaped processing override.
+/// It does not run for a message that arrives from another process. To handle those, implement
+/// <see cref="IDomainEventHandler{TDomainEvent}"/> of <see cref="DistributedMessageReceived{TMessage}"/>.
+/// </para>
+/// <para>
+/// The base class only adds a logger. Implementing <see cref="IDomainEventHandler{TDomainEvent}"/> of
+/// <typeparamref name="TMessage"/> does the same.
 /// </para>
 /// </remarks>
 public abstract class DistributedMessageHandler<TMessage>(
@@ -33,8 +35,7 @@ public abstract class DistributedMessageHandler<TMessage>(
 		this.ProcessAsync(notification, cancellationToken);
 
 	/// <summary>
-	/// Processes the message. Implementations should be idempotent — the same message
-	/// may be redelivered.
+	/// Processes the published message.
 	/// </summary>
 	protected abstract Task ProcessAsync(TMessage message, CancellationToken cancellationToken);
 

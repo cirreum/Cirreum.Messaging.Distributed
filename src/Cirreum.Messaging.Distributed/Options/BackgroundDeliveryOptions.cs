@@ -23,8 +23,8 @@ public sealed class BackgroundDeliveryOptions {
 
 	/// <summary>
 	/// Whether background delivery is the default when a message instance does not
-	/// explicitly set <see cref="DistributedMessage.UseBackgroundDelivery"/>. Apps that
-	/// want fully synchronous-by-default delivery set this to <see langword="false"/>.
+	/// explicitly set <see cref="DistributedMessage.UseBackgroundDelivery"/>. Default:
+	/// <see langword="false"/>, so a message is sent before the publish returns.
 	/// </summary>
 	public bool UseBackgroundDeliveryByDefault { get; set; }
 

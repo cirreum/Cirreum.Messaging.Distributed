@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `DefaultNodeIdProvider` gives every process its own id. Two processes with the same environment, such as two apps on one
+  App Service instance, could get the same id and skip the messages of the other as their own. The id is now the name of
+  the replica or machine with a random suffix.
+- `DistributedMessageEnvelope.Create` writes the whole message when the variable is of a base type. With
+  `DistributedMessage` the payload was empty.
+- A message type that overrides `UseBackgroundDelivery` or `Priority` no longer sends the setting along.
+- A `TimeOfDayScalingRule` that wraps past midnight belongs to the day it starts on. Friday 22 to 6 missed Saturday
+  morning, and applied on Friday morning instead.
+- `TimeOfDayBatchingPolicy` rejects a rule that starts and ends at the same hour, which never applied, and a scaling factor
+  that is not a finite number, which failed while sending.
+
+### Updated
+
+- The documentation says that `DistributedMessageHandler` runs where a message is published, not where it is received, and
+  that background delivery is off by default.
+- The README shows how two apps share a Domain and hand work over.
+
 ## [2.1.2] - 2026-12-14
 
 ### Updated

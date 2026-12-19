@@ -1,17 +1,21 @@
 namespace Cirreum.Messaging;
 
 /// <summary>
-/// Default <see cref="INodeIdProvider"/> implementation that resolves the current
-/// process's node identity via a chain of environment-based hints, falling back to
-/// a generated GUID when no hint is available.
+/// Default <see cref="INodeIdProvider"/>: the name of the replica or machine, followed by a random suffix that
+/// belongs to this process.
 /// </summary>
 /// <remarks>
-/// Resolution chain (first non-empty value wins):
+/// <para>
+/// The suffix keeps two processes with the same name apart, such as two apps that share an App Service instance. With
+/// the same id, each would take the messages of the other for its own and skip them.
+/// </para>
+/// <para>
+/// The name is the first non-empty value of:
 /// (1) <c>CONTAINER_APP_REPLICA_NAME</c> — Azure Container Apps replica name.
 /// (2) <c>WEBSITE_INSTANCE_ID</c> — Azure App Service instance ID.
 /// (3) <c>HOSTNAME</c> — container hostname (Kubernetes, generic container runtimes).
-/// (4) <c>{MachineName}:{ProcessId}</c> — local development and unmanaged environments.
-/// (5) <c>Guid.NewGuid()</c> truncated — last-resort fallback ensuring uniqueness.
+/// (4) <see cref="Environment.MachineName"/> — local development and unmanaged environments.
+/// </para>
 /// </remarks>
 public sealed class DefaultNodeIdProvider : INodeIdProvider {
 
@@ -19,13 +23,13 @@ public sealed class DefaultNodeIdProvider : INodeIdProvider {
 	/// Resolves the node id once at construction and caches the result.
 	/// </summary>
 	public DefaultNodeIdProvider() {
-		this.NodeId = Resolve();
+		this.NodeId = $"{ResolveName()}:{Guid.NewGuid().ToString("N")[..8]}";
 	}
 
 	/// <inheritdoc />
 	public string NodeId { get; }
 
-	private static string Resolve() {
+	private static string ResolveName() {
 		var containerAppReplica = Environment.GetEnvironmentVariable("CONTAINER_APP_REPLICA_NAME");
 		if (!string.IsNullOrWhiteSpace(containerAppReplica)) {
 			return containerAppReplica;
@@ -38,11 +42,7 @@ public sealed class DefaultNodeIdProvider : INodeIdProvider {
 		if (!string.IsNullOrWhiteSpace(hostname)) {
 			return hostname;
 		}
-		var machine = Environment.MachineName;
-		if (!string.IsNullOrWhiteSpace(machine)) {
-			return $"{machine}:{Environment.ProcessId}";
-		}
-		return Guid.NewGuid().ToString("N")[..8];
+		return Environment.MachineName;
 	}
 
 }

@@ -85,11 +85,13 @@ public class TimeOfDayBatchingPolicyTests {
 	}
 
 	[Theory]
-	[InlineData(23, true)]  // late-night side of the wrap
-	[InlineData(3, true)]   // early-morning side of the wrap
-	[InlineData(6, false)]  // exclusive end after the wrap
-	[InlineData(12, false)] // midday, outside the window
-	public void Window_MayWrapPastMidnight(int hour, bool expectScaled) {
+	[InlineData(DayOfWeek.Saturday, 23, true)]  // the evening the window opens
+	[InlineData(DayOfWeek.Sunday, 3, true)]     // the morning after
+	[InlineData(DayOfWeek.Sunday, 6, false)]    // exclusive end
+	[InlineData(DayOfWeek.Sunday, 23, false)]   // the next evening is not listed
+	[InlineData(DayOfWeek.Saturday, 3, false)]  // belongs to the window of Friday
+	[InlineData(DayOfWeek.Saturday, 12, false)] // midday, outside the window
+	public void Window_MayWrapPastMidnight(DayOfWeek day, int hour, bool expectScaled) {
 		var policy = Policy(o => o.Rules.Add(new() {
 			Days = [DayOfWeek.Saturday],
 			StartHour = 22,
@@ -97,7 +99,7 @@ public class TimeOfDayBatchingPolicyTests {
 			ScalingFactor = 2.0
 		}));
 
-		var decision = policy.Evaluate(ContextAt(DayOfWeek.Saturday, hour));
+		var decision = policy.Evaluate(ContextAt(day, hour));
 
 		decision.FillWaitTime.Should().Be(expectScaled
 			? TimeSpan.FromMilliseconds(200)
@@ -183,6 +185,8 @@ public class TimeOfDayBatchingPolicyTests {
 	[Theory]
 	[InlineData(0.0)]
 	[InlineData(-1.0)]
+	[InlineData(double.NaN)]
+	[InlineData(double.PositiveInfinity)]
 	public void NonPositiveDefaultFactor_Throws(double factor) {
 		var act = () => new TimeOfDayBatchingPolicy(new() { DefaultScalingFactor = factor });
 		act.Should().Throw<ArgumentException>().WithMessage("*DefaultScalingFactor*");
@@ -201,6 +205,7 @@ public class TimeOfDayBatchingPolicyTests {
 	[InlineData(24, 24)]
 	[InlineData(0, 0)]
 	[InlineData(0, 25)]
+	[InlineData(8, 8)]
 	public void OutOfRangeHours_Throw(int startHour, int endHour) {
 		var act = () => new TimeOfDayBatchingPolicy(new() {
 			Rules = [new() {
@@ -216,6 +221,8 @@ public class TimeOfDayBatchingPolicyTests {
 	[Theory]
 	[InlineData(0.0)]
 	[InlineData(-0.5)]
+	[InlineData(double.NaN)]
+	[InlineData(double.PositiveInfinity)]
 	public void NonPositiveRuleFactor_Throws(double factor) {
 		var act = () => new TimeOfDayBatchingPolicy(new() {
 			Rules = [new() {

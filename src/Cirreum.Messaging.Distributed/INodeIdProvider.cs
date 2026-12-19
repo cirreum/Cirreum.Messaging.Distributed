@@ -12,17 +12,14 @@ namespace Cirreum.Messaging;
 /// head has a different <c>NodeId</c>.
 /// </para>
 /// <para>
-/// The distinction matters for echo prevention in multi-replica deployments. When a
-/// replica publishes a distributed message, the broker's subscription delivers the
-/// message back to that head's subscription — including to the replica that originated
-/// the publish. The originating replica has already applied the change locally and must
-/// skip the redelivered echo; other replicas of the same head (different <c>NodeId</c>,
-/// same <c>ProducerId</c>) must process it to converge their local state.
+/// The distinction matters for echo prevention. When a head subscribes to a topic it also publishes to, the broker
+/// delivers its own messages back to it. The replica that published one has already handled it locally and skips it;
+/// another replica of the same head (different <c>NodeId</c>, same <c>ProducerId</c>) handles it. Two processes must
+/// never share an id, or each skips the messages of the other.
 /// </para>
 /// <para>
-/// The default runtime implementation resolves <see cref="NodeId"/> via a chain of environment
-/// hints (Container Apps replica name, App Service instance ID, container hostname, machine
-/// name + PID) with a generated GUID fallback. Apps that need deterministic identifiers
+/// <see cref="DefaultNodeIdProvider"/> uses the name of the replica or machine with a random suffix. Apps that need
+/// deterministic identifiers
 /// (e.g., for integration tests) register a custom implementation.
 /// </para>
 /// </remarks>

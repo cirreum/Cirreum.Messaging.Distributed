@@ -40,6 +40,26 @@ public class DistributedMessageEnvelopeTests {
 	}
 
 	[Fact]
+	public void Create_KeepsThePayload_WhenTheVariableIsTheBaseType() {
+		DistributedMessage message = new QueueRoutedTestMessage("hello");
+
+		var envelope = DistributedMessageEnvelope.Create(message, QueueRoutedDefinition, "test-producer");
+
+		envelope.DeserializeMessage<QueueRoutedTestMessage>().Payload.Should().Be("hello");
+		envelope.MessageType.Should().StartWith(typeof(QueueRoutedTestMessage).FullName);
+	}
+
+	[Fact]
+	public void Create_LeavesOutDeliverySettings_EvenWhenOverridden() {
+		var envelope = DistributedMessageEnvelope.Create(
+			new DeliveryPreferenceTestMessage("hello"),
+			QueueRoutedDefinition,
+			"test-producer");
+
+		envelope.SerializedMessage.Should().Be("""{"Payload":"hello"}""");
+	}
+
+	[Fact]
 	public void DeserializeMessage_WithResolvedType_RestoresThePayload() {
 		var envelope = DistributedMessageEnvelope.Create(
 			new QueueRoutedTestMessage("resolved"),

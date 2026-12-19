@@ -1,6 +1,8 @@
 namespace Cirreum.Messaging;
 
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 /// <summary>
 /// Wire-format envelope wrapping a serialized <see cref="DistributedMessage"/> payload
@@ -23,11 +25,24 @@ public record DistributedMessageEnvelope {
 	/// <summary>
 	/// The channel's wire serialization options for both the envelope and its payload —
 	/// the single, internally-owned source of truth so producer and consumer are always
-	/// symmetric. Currently the System.Text.Json defaults; the one place to change the
+	/// symmetric. Currently the System.Text.Json defaults, without the
+	/// delivery settings of <see cref="DistributedMessage"/>; the one place to change the
 	/// channel's on-the-wire JSON behavior should that ever be needed (a wire-format
 	/// decision, kept off the public API deliberately).
 	/// </summary>
-	private static readonly JsonSerializerOptions SerializerOptions = new();
+	private static readonly JsonSerializerOptions SerializerOptions = new() {
+		TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutDeliverySettings } }
+	};
+
+	// A message type that overrides one of these loses the [JsonIgnore] of the base property.
+	private static void LeaveOutDeliverySettings(JsonTypeInfo typeInfo) {
+		foreach (var property in typeInfo.Properties) {
+			if (property.AttributeProvider is PropertyInfo { GetMethod: { } getter }
+				&& getter.GetBaseDefinition().DeclaringType == typeof(DistributedMessage)) {
+				property.ShouldSerialize = static (_, _) => false;
+			}
+		}
+	}
 
 	/// <summary>
 	/// Parameterless constructor for serialization.
@@ -71,19 +86,27 @@ public record DistributedMessageEnvelope {
 		MessageDefinition definition,
 		string producerId,
 		DistributedMessageSubject? subject = null)
-		where TMessage : DistributedMessage =>
-		new(
-			JsonSerializer.Serialize(message, SerializerOptions),
+		where TMessage : DistributedMessage {
+
+		ArgumentNullException.ThrowIfNull(message);
+		ArgumentNullException.ThrowIfNull(definition);
+
+		// The message's own type, not TMessage: a variable of a base type would leave out the rest of the payload.
+		var messageType = message.GetType();
+
+		return new(
+			JsonSerializer.Serialize(message, messageType, SerializerOptions),
 			definition.Identifier,
 			definition.Version,
 			// Full name PLUS the simple assembly name — a plain full name is only
 			// resolvable from this assembly or the core library. This value is diagnostic
 			// metadata (see MessageType); it is deliberately not the full
 			// AssemblyQualifiedName (no version/culture/token).
-			$"{typeof(TMessage).FullName ?? typeof(TMessage).Name}, {typeof(TMessage).Assembly.GetName().Name}",
+			$"{messageType.FullName ?? messageType.Name}, {messageType.Assembly.GetName().Name}",
 			producerId,
 			DateTimeOffset.UtcNow,
 			subject);
+	}
 
 	/// <summary>
 	/// Deserializes a JSON envelope using the channel's own serialization options.

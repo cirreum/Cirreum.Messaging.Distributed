@@ -12,7 +12,8 @@ namespace Cirreum.Messaging.Batching;
 public sealed class TimeOfDayScalingRule {
 
 	/// <summary>
-	/// The days of the week this rule applies to. Must contain at least one day.
+	/// The days of the week this rule applies to. Must contain at least one day. A window that wraps past midnight
+	/// belongs to the day it starts on: Friday 22 → 6 ends on Saturday morning.
 	/// </summary>
 	public IList<DayOfWeek> Days { get; set; } = [];
 
@@ -23,7 +24,7 @@ public sealed class TimeOfDayScalingRule {
 
 	/// <summary>
 	/// Exclusive ending hour of the window, 1–24. When less than <see cref="StartHour"/>,
-	/// the window wraps past midnight.
+	/// the window wraps past midnight. The two may not be equal.
 	/// </summary>
 	public int EndHour { get; set; } = 24;
 

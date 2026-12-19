@@ -28,15 +28,16 @@ public sealed class TimeOfDayBatchingPolicy : IBatchingPolicy {
 	/// </summary>
 	/// <param name="options">The schedule configuration.</param>
 	/// <exception cref="ArgumentNullException">The options are null.</exception>
-	/// <exception cref="ArgumentException">A scaling factor is not greater than zero, a
-	/// rule has no days, or a rule's hours fall outside 0–23 (start) / 1–24 (end).</exception>
+	/// <exception cref="ArgumentException">A scaling factor is not a finite number greater than zero, a
+	/// rule has no days, a rule's hours fall outside 0–23 (start) / 1–24 (end), or a rule starts and ends at the same
+	/// hour.</exception>
 	public TimeOfDayBatchingPolicy(TimeOfDayBatchingOptions options) {
 
 		ArgumentNullException.ThrowIfNull(options);
 
-		if (options.DefaultScalingFactor <= 0) {
+		if (!IsValidFactor(options.DefaultScalingFactor)) {
 			throw new ArgumentException(
-				"DefaultScalingFactor must be greater than zero.",
+				"DefaultScalingFactor must be a finite number greater than zero.",
 				nameof(options));
 		}
 
@@ -56,9 +57,14 @@ public sealed class TimeOfDayBatchingPolicy : IBatchingPolicy {
 					$"Rule EndHour {rule.EndHour} must be between 1 and 24.",
 					nameof(options));
 			}
-			if (rule.ScalingFactor <= 0) {
+			if (rule.StartHour == rule.EndHour) {
 				throw new ArgumentException(
-					"Rule ScalingFactor must be greater than zero.",
+					$"Rule StartHour and EndHour are both {rule.StartHour}, so the rule never applies. Use 0 and 24 for a whole day.",
+					nameof(options));
+			}
+			if (!IsValidFactor(rule.ScalingFactor)) {
+				throw new ArgumentException(
+					"Rule ScalingFactor must be a finite number greater than zero.",
 					nameof(options));
 			}
 		}
@@ -87,18 +93,18 @@ public sealed class TimeOfDayBatchingPolicy : IBatchingPolicy {
 			rule?.Description ?? FormattableString.Invariant($"Time-of-day scaling {factor:0.##}x"));
 	}
 
+	private static bool IsValidFactor(double factor) => double.IsFinite(factor) && factor > 0;
+
 	private TimeOfDayScalingRule? FindMatchingRule(DayOfWeek day, int hour) {
+
+		var yesterday = (DayOfWeek)(((int)day + 6) % 7);
 
 		foreach (var rule in this._options.Rules) {
 
-			if (!rule.Days.Contains(day)) {
-				continue;
-			}
-
-			// A window may wrap past midnight (StartHour > EndHour)
+			// A window that wraps past midnight (StartHour > EndHour) belongs to the day it starts on.
 			var matches = rule.StartHour > rule.EndHour
-				? hour >= rule.StartHour || hour < rule.EndHour
-				: hour >= rule.StartHour && hour < rule.EndHour;
+				? (hour >= rule.StartHour && rule.Days.Contains(day)) || (hour < rule.EndHour && rule.Days.Contains(yesterday))
+				: hour >= rule.StartHour && hour < rule.EndHour && rule.Days.Contains(day);
 
 			if (matches) {
 				return rule;
