@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Targets `net11.0`, on `Cirreum.Kernel` 3.0.
+
+### Removed
+
+- `DistributedMessageHandler<TMessage>`. It looked like the way to handle a received message, but ran only where the
+  message was published. See [MIGRATION-v3](MIGRATION-v3.md).
+
 ## [2.1.3] - 2026-12-19
 
 ### Fixed

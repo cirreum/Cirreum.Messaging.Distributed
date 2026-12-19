@@ -4,7 +4,7 @@
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Cirreum.Messaging.Distributed.svg?style=flat-square&labelColor=1F1F1F&color=003D8F)](https://www.nuget.org/packages/Cirreum.Messaging.Distributed/)
 [![GitHub Release](https://img.shields.io/github/v/release/cirreum/Cirreum.Messaging.Distributed?style=flat-square&labelColor=1F1F1F&color=FF3B2E)](https://github.com/cirreum/Cirreum.Messaging.Distributed/releases)
 [![License](https://img.shields.io/badge/license-MIT-F2F2F2?style=flat-square&labelColor=1F1F1F)](https://github.com/cirreum/Cirreum.Messaging.Distributed/blob/main/LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-003D8F?style=flat-square&labelColor=1F1F1F)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-11.0-003D8F?style=flat-square&labelColor=1F1F1F)](https://dotnet.microsoft.com/)
 
 **Distributed-envelope orchestration for the Cirreum Messaging track — sibling to Cirreum.Messaging (transport).**
 
@@ -14,7 +14,7 @@
 
 Cirreum.Messaging.Distributed contains:
 
-- **Envelope types** — `DistributedMessage`, `DistributedMessageEnvelope` (a dumb wire record; receivers resolve the inbound type by identity via the registry's `ResolveType(identifier, version)` and deserialize with `DeserializeMessage(Type)`; the channel's wire format is System.Text.Json), `DistributedMessagePriority`, `DistributedMessageReceived`, and `DistributedMessageHandler` (an optional base class for a handler that runs where the message is published, not where it is received)
+- **Envelope types** — `DistributedMessage`, `DistributedMessageEnvelope` (a dumb wire record; receivers resolve the inbound type by identity via the registry's `ResolveType(identifier, version)` and deserialize with `DeserializeMessage(Type)`; the channel's wire format is System.Text.Json), `DistributedMessagePriority`, `DistributedMessageReceived`
 - **Routing** — `DistributedMessageTargetAttribute` + `MessageTarget` (queue vs topic, per message type; pairs with `[MessageVersion]` from Cirreum.Kernel)
 - **Registry** — `IDistributedMessageRegistry` / `DistributedMessageRegistry` (the channel registry over the Kernel's `IMessageRegistry<TBase>` primitive, adding per-type target lookup)
 - **Batching strategy** — `IBatchingPolicy` + `BatchingContext` / `BatchingDecision`, the pass-through `DefaultBatchingPolicy`, and the framework-supplied `TimeOfDayBatchingPolicy` (+ `TimeOfDayBatchingOptions` / `TimeOfDayScalingRule`)
